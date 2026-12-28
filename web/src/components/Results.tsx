@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { Analysis, AnalysisResult, ComparisonRow } from '@workbench/shared';
-import { EvidenceIndex, type Evidence } from '../evidence.ts';
+import { EvidenceIndex, interpretationLabel, type Evidence } from '../evidence.ts';
 import { toMarkdown } from '../markdown.ts';
 
 interface Props {
@@ -17,6 +17,8 @@ const STATUS: Record<ComparisonRow['status'], string> = {
 
 export function Results({ analysis, result, onCite }: Props) {
   const index = useMemo(() => new EvidenceIndex(analysis, result), [analysis, result]);
+
+  const interpretation = interpretationLabel(analysis.provider);
 
   const cite = (ids: string[]): ReactNode => (
     <span className="citations">
@@ -60,7 +62,7 @@ export function Results({ analysis, result, onCite }: Props) {
         </ul>
       )}
 
-      <Section title="Summary" kind="ai" count={result.summary.length} empty="No summary was produced.">
+      <Section title="Summary" kind={interpretation} count={result.summary.length} empty="No summary was produced.">
         <ul className="claims">
           {result.summary.map((claim, i) => (
             <li key={i}>
@@ -70,7 +72,7 @@ export function Results({ analysis, result, onCite }: Props) {
         </ul>
       </Section>
 
-      <Section title="Discrepancies" kind="ai" count={result.discrepancies.length} empty="No conflicting values were found.">
+      <Section title="Discrepancies" kind={interpretation} count={result.discrepancies.length} empty="No conflicting values were found.">
         <ul className="discrepancies">
           {result.discrepancies.map((d, i) => (
             <li key={i} className={d.severity}>
@@ -84,7 +86,7 @@ export function Results({ analysis, result, onCite }: Props) {
         </ul>
       </Section>
 
-      <Section title="Comparison" kind="fact" count={result.comparison.length} empty="There were no fields to compare.">
+      <Section title="Comparison" kind={null} count={result.comparison.length} empty="There were no fields to compare.">
         <div className="scroll">
           <table>
             <thead>
@@ -124,7 +126,7 @@ export function Results({ analysis, result, onCite }: Props) {
 
       <Section
         title="Missing information"
-        kind={result.missing.length > 0 ? 'ai' : 'fact'}
+        kind={result.missing.length > 0 ? interpretation : null}
         count={result.gaps.length + result.missing.length}
         empty="Nothing was marked as blank or missing."
       >
@@ -142,7 +144,7 @@ export function Results({ analysis, result, onCite }: Props) {
         </ul>
       </Section>
 
-      <Section title="Extracted facts" kind="fact" count={result.facts.length} empty="No facts were extracted.">
+      <Section title="Extracted facts" kind={null} count={result.facts.length} empty="No facts were extracted.">
         {analysis.documents.map((d, i) => {
           const facts = result.facts.filter((f) => f.documentId === d.id);
           if (facts.length === 0) return null;
@@ -174,7 +176,8 @@ export function Results({ analysis, result, onCite }: Props) {
 
 interface SectionProps {
   title: string;
-  kind: 'ai' | 'fact';
+  /** Label for interpretation, or null when the content is source text. */
+  kind: string | null;
   count: number;
   empty: string;
   children: ReactNode;
@@ -183,11 +186,11 @@ interface SectionProps {
 /** Every section says whether it is source text or interpretation. */
 function Section({ title, kind, count, empty, children }: SectionProps) {
   return (
-    <section className={`result-section ${kind}`}>
+    <section className={kind ? 'result-section ai' : 'result-section'}>
       <h3>
         {title}
         {count > 0 && <span className="count">{count}</span>}
-        <span className="kind">{kind === 'ai' ? 'AI interpretation' : 'From the documents'}</span>
+        <span className="kind">{kind ?? 'From the documents'}</span>
       </h3>
       {count > 0 ? children : <p className="empty">{empty}</p>}
     </section>

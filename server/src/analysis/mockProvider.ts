@@ -74,8 +74,19 @@ export class MockProvider implements AnalysisProvider {
             focus.has(described.category) ||
             described.category === 'identity' ||
             (focus.has('date') && parseDate(value) !== null);
-          if (wanted) {
-            result.facts.push({ segmentRef: ref, ...described, value, period, quote: line.trim() });
+          // A name repeated under every year column is one fact, not one per year.
+          const timeless = described.category === 'identity';
+          const repeated =
+            timeless &&
+            result.facts.some((f) => f.segmentRef === ref && f.key === described.key && f.value === value);
+          if (wanted && !repeated) {
+            result.facts.push({
+              segmentRef: ref,
+              ...described,
+              value,
+              period: timeless ? null : period,
+              quote: line.trim(),
+            });
           }
         }
       }
@@ -110,7 +121,7 @@ export class MockProvider implements AnalysisProvider {
     for (const [key, group] of byKey) {
       const label = FIELDS.find((f) => f.key === key)?.label ?? group[0]!.label;
       const periods = new Set(group.map((f) => f.period));
-      for (const period of periods.size > 1 && key !== 'company_name' ? periods : [undefined]) {
+      for (const period of periods.size > 1 ? periods : [undefined]) {
         const row = period === undefined ? group : group.filter((f) => f.period === period);
         const suffix = period === undefined ? '' : ` (${period ?? 'no period stated'})`;
         synthesis.comparison.push({ label: label + suffix, factRefs: row.map((f) => f.ref) });

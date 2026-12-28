@@ -67,6 +67,8 @@ describe('upload to analysis', () => {
       ['GBP 4,850,000', 'Page 2'],
       ['4,310,000', 'Rows 2-7'],
     ]);
+    // The CSV repeats the number under two year columns; it still matches the other documents.
+    expect(result!.comparison.find((r) => r.label === 'Registration number')?.status).toBe('match');
     expect(result!.gaps.map((g) => g.label).sort()).toEqual(['Guarantor', 'Tax reference']);
 
     const segments = new Map<string, Segment>();

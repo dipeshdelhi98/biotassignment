@@ -21,6 +21,10 @@ export class EvidenceIndex {
   }
 }
 
+/** The offline mock is not AI, so its conclusions are not labelled as such. */
+export const interpretationLabel = (provider: string): string =>
+  provider === 'mock' ? 'Rule-based interpretation' : 'AI interpretation';
+
 /** Finds a quote even when the source wraps it across lines. */
 export function findQuote(text: string, quote: string): [number, number] | null {
   const words = quote.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

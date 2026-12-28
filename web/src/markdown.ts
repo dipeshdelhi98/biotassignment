@@ -1,11 +1,12 @@
 import type { Analysis, AnalysisResult } from '@workbench/shared';
-import { EvidenceIndex } from './evidence.ts';
+import { EvidenceIndex, interpretationLabel } from './evidence.ts';
 
 const cell = (text: string): string => text.replace(/\s+/g, ' ').replaceAll('|', '\\|');
 
 /** The copied report keeps citations, so it stays traceable outside the app. */
 export function toMarkdown(analysis: Analysis, result: AnalysisResult): string {
   const index = new EvidenceIndex(analysis, result);
+  const interpretation = interpretationLabel(analysis.provider).toLowerCase();
   const cite = (ids: string[]): string => {
     const sources = ids.flatMap((id) => {
       const evidence = index.get(id);
@@ -26,9 +27,9 @@ export function toMarkdown(analysis: Analysis, result: AnalysisResult): string {
     `Provider: ${analysis.provider}`,
     '',
     ...section('Documents', analysis.documents.map((d, i) => `- D${i + 1}: ${d.name}`)),
-    ...section('Summary (AI interpretation)', result.summary.map((c) => `- ${c.text}${cite(c.factIds)}`)),
+    ...section(`Summary (${interpretation})`, result.summary.map((c) => `- ${c.text}${cite(c.factIds)}`)),
     ...section(
-      'Discrepancies (AI interpretation)',
+      `Discrepancies (${interpretation})`,
       result.discrepancies.map((d) => `- **${d.title}** (${d.severity}): ${d.explanation}${cite(d.factIds)}`),
     ),
     ...section(
